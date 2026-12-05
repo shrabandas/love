@@ -19,7 +19,39 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body class="locked">
+<body class="locked gated">
+<div id="gate">
+  <h1 id="gtitle">Something is waiting for you</h1>
+  <div class="gt">
+    <div class="t"><b id="gd">00</b><span>Days</span></div>
+    <div class="t"><b id="gh">00</b><span>Hours</span></div>
+    <div class="t"><b id="gm">00</b><span>Minutes</span></div>
+    <div class="t"><b id="gs">00</b><span>Seconds</span></div>
+  </div>
+  <p id="gsub">It opens at midnight on 12 December 2026.</p>
+</div>
+<script>
+// Unlocks at 12 Dec 2026, 12:00 am India time. Add ?preview to the link to skip the wait while testing.
+(()=>{
+const OPEN=new Date("2026-12-12T00:00:00+05:30").getTime(),b=document.body,gate=document.getElementById("gate");
+if(Date.now()>=OPEN||/[?&]preview/.test(location.search)){b.classList.remove("gated");gate.remove();return;}
+const ids=["gd","gh","gm","gs"].map(i=>document.getElementById(i)),pad=n=>String(n).padStart(2,"0");
+let iv;
+function tick(){
+  const d=OPEN-Date.now();
+  if(d<=0){clearInterval(iv);unlock();return;}
+  const s=Math.floor(d/1000),v=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
+  ids.forEach((e,i)=>{const t=pad(v[i]);if(e.textContent!==t)e.textContent=t;});
+}
+function unlock(){
+  ids.forEach(e=>e.textContent="00");
+  document.getElementById("gtitle").textContent="It\u2019s time, my love";
+  document.getElementById("gsub").textContent="Opening your surprise\u2026";
+  setTimeout(()=>{b.classList.remove("gated");gate.classList.add("open");setTimeout(()=>gate.remove(),1600);},2200);
+}
+iv=setInterval(tick,250);tick();
+})();
+</script>
 <style>
 .locked{overflow:hidden;height:100%}
 #intro{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 38%,#fff3f7,#ffc2d7 55%,#ff9dbd);touch-action:none;user-select:none;transition:opacity .8s,visibility .8s;cursor:grab}
@@ -411,6 +443,18 @@ html{scroll-behavior:smooth}
 .universe p{max-width:30ch;margin:0 auto;font-size:clamp(17px,3.8vw,22px);color:#efe7f5}
 .universe .usign{margin-top:14px;font:italic 500 clamp(26px,6vw,36px)/1.2 var(--display);color:#dce6ff;text-shadow:0 0 22px #8fb0ff88}
 @media (orientation:landscape) and (max-height:500px){.universe h2{font-size:34px}.universe p{font-size:15px}.universe .usign{font-size:24px}}
+/* ===== Countdown gate ===== */
+#gate{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,4.5vh,40px);padding:24px;text-align:center;transition:opacity 1.4s ease,visibility 0s 1.4s}
+#gate.open{opacity:0;visibility:hidden;pointer-events:none}
+.gated #intro{visibility:hidden}
+#gate h1{font:italic 400 clamp(46px,9vw,92px)/1.05 var(--display);color:#fff;text-shadow:0 0 34px #ff4f8f88;max-width:14ch;text-wrap:balance;letter-spacing:-.01em}
+.gt{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,22px);width:min(92vw,860px)}
+.gt .t{background:#ffffff12;border:1px solid #ffffff30;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:clamp(14px,3vw,30px) 4px;border-radius:3px;min-width:0}
+.gt b{display:block;font:300 clamp(38px,11vw,112px)/1 var(--display);font-variant-numeric:lining-nums tabular-nums;color:#fff;text-shadow:0 0 24px #ff86b366}
+.gt span{display:block;margin-top:10px;font:500 clamp(10px,2.4vw,16px) var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#ffc0d8}
+.gt .t:last-child{border-color:#ff86b377;box-shadow:0 0 34px #ff4f8f40}
+#gate p{font:500 clamp(16px,3.8vw,22px)/1.5 var(--body);color:#fff;max-width:28ch}
+@media (max-height:520px){#gate{gap:14px}#gate h1{font-size:34px}.gt b{font-size:clamp(32px,9vh,56px)}.gt span{margin-top:4px}}
 </style>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="frost" aria-hidden="true"></div>
@@ -849,7 +893,7 @@ function scramble(text){
 }
 function update(){
   const i=+document.body.dataset.p||0,on=document.body.classList.contains("show");
-  shape=on?ORDER[i]:"cloud";
+  shape=document.body.classList.contains("gated")?"heart":(on?ORDER[i]:"cloud");
   scramble("0"+(i+1)+" "+NAMES[i]);
 }
 const bar=document.getElementById("bar");
